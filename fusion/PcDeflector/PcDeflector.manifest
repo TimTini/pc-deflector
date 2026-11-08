@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Chup huong gio nong tren noc PC: ham chu U, khe nghieng tron khi lanh, chia doi ghep moc"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

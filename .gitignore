@@ -1,0 +1,32 @@
+__pycache__/
+*.pyc
+.vscode/
+.venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.log
+
+# STL/F3D gốc — điều kiện tiên quyết local, không publish.
+/reference/
+
+# Checkpoint MCP, probe, ảnh đo — chỉ local, trừ learnings đã kiểm.
+/work/*
+!/work/learnings/
+!/work/learnings/**
+
+/out/
+/backups/
+
+# Giữ F3D và STL tư thế sử dụng; bỏ artifact tạm khác trong exports.
+/exports/*
+!/exports/PcDeflector.f3d
+!/exports/closed-half.stl
+!/exports/open-half.stl
+
+# Bản STL lạc trong thư mục script Fusion.
+/fusion/*.stl
+/fusion/**/__pycache__/
