@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "units": "mm",
+  "samples": 1000,
+  "seed": 1,
+  "sources": [
+    "../../fusion/PcDeflectorSide/PcDeflectorSide.py"
+  ],
+  "scad": {
+    "source": "mesh.scad",
+    "executable": "H:/OpenSCAD/portable/OpenSCAD-2026.09.29-x86-64/openscad.com"
+  },
+  "fusion": {
+    "builder": "../../fusion/PcDeflectorSide/PcDeflectorSide.py",
+    "probes": [
+      {
+        "name": "depth35",
+        "changes": {
+          "depth": "35 mm"
+        }
+      }
+    ]
+  },
+  "parts": [
+    {
+      "name": "side-magnetic",
+      "fusion_body": "Body1",
+      "reference": "../../out/side-magnetic/pc-side-magnetic.stl",
+      "defines": {},
+      "sections": [
+        {
+          "axis": "Z",
+          "position": 90
+        }
+      ],
+      "tolerances": {
+        "scad": {
+          "bounds_mm": 0.05,
+          "relative_volume": 0.005,
+          "relative_symmetric_difference": 0.005,
+          "surface_p95_mm": 0.05,
+          "surface_sampled_max_mm": 0.05
+        },
+        "fusion": {
+          "bounds_mm": 0.05,
+          "relative_volume": 0.005,
+          "relative_symmetric_difference": 0.005,
+          "surface_p95_mm": 0.05,
+          "surface_sampled_max_mm": 0.05
+        },
+        "reference_fusion": {
+          "bounds_mm": 0.05,
+          "relative_volume": 0.005,
+          "relative_symmetric_difference": 0.005,
+          "surface_p95_mm": 0.05,
+          "surface_sampled_max_mm": 0.05
+        }
+      }
+    }
+  ]
+}

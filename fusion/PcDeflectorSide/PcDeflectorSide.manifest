@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Side magnetic PC deflector, depth 30 mm, fully constrained parametric sketches"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

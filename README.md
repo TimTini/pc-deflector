@@ -109,3 +109,7 @@ Kết luận: ý tưởng đổi hướng gió nóng có cơ sở. Khe trộn kh
 - `work/native_check.py` → `out/native.json`: build, đo, ma trận tham số, xuất STL/F3D.
 - `work/f3d_readback.py` → `out/f3d_readback.json`: import lại F3D và đổi tham số.
 - `work/view.scad`, `work/section.scad`: ảnh kiểm tra từ STL.
+
+## Bản mặt bên PC
+
+Bản hiện tại trong `fusion/PcDeflectorSide/` có nam châm, sâu 30 mm để đồng bộ độ nhô với bản nóc, thành 4 mm và bo R10/R6. Giữ mặt bậc 125/172 × 180 mm, khuỷu quay cửa ra ngược 180° với cửa vào, vách trong hở áp case và đoạn miệng ra dài thêm 10 mm. Bốn hốc Ø6,3 × 3,15 mm lắp nam châm Ø6 × 3 mm. Mọi sketch fully constrained và chỉnh qua User Parameters. Xem README của thư mục script. File đúng nằm ở `out/side-magnetic/`; các output side cũ không phải bản hiện tại.
