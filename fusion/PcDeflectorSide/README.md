@@ -27,7 +27,7 @@ Các file hiện tại nằm trong `out/side-magnetic/`:
 
 - `pc-side-magnetic.f3d` là thiết kế native với sketch và tham số.
 - `pc-side-magnetic.stl` là mesh tư thế sử dụng.
-- `native.json` ghi hash source, 30 kiểm tra hình học, audit sketch, đổi tham số và đọc lại F3D.
+- `native.json` ghi hash source, 34 kiểm tra hình học, audit sketch, đổi tham số và đọc lại F3D.
 - `mesh.json` ghi kiểm cạnh, hướng mặt, số thành phần, bounds và thể tích.
 - `preview.png` là ảnh nhìn từ mặt gắn case; `top-directions.png` là mặt cắt ngang với mũi tên xanh vào, đỏ ra.
 
@@ -53,4 +53,29 @@ Cadcheck manifest này đo round-trip của mesh export qua OpenSCAD và thu has
 
 Chưa kiểm slicer, in/lắp, lực giữ nam châm, luồng gió/nhiệt hoặc self-intersection bằng bộ kiểm độc lập. Không giảm thành hoặc viền hốc dưới 2 mm.
 
-Bo đáy/mái hiện chạy liên tục từ thân qua cung 90° tới hết đoạn miệng thoát. Thứ tự dựng là hợp nhất toàn bộ khối ngoài, bo R10 trên chuỗi cạnh ngoài rồi shell 4 mm một lần để tạo bo trong R6 liên tục. Gate `continuous_inner_round_to_outlet` lấy mẫu hai phía đường bo ở cả đáy/mái, qua đoạn thẳng, năm vị trí trên cung và đoạn nối miệng. Bản này có 12 sketch, tất cả phải fully constrained.
+Bo đáy/mái hiện chạy liên tục từ thân qua cung 90° tới hết đoạn miệng thoát. Thứ tự dựng là hợp nhất toàn bộ khối ngoài, bo R10 trên chuỗi cạnh ngoài rồi shell 4 mm một lần để tạo bo trong R6 liên tục. Gate `continuous_inner_round_to_outlet` lấy mẫu hai phía đường bo ở cả đáy/mái, qua đoạn thẳng, năm vị trí trên cung và đoạn nối miệng. Bản này có 16 sketch, tất cả phải fully constrained.
+
+
+## Tư thế in và giảm support
+
+Đặt mặt lưng Y=30 xuống bàn, quay mẫu -90° quanh X. File `out/side-magnetic/pc-side-magnetic-print.stl` đã ở tư thế này, không scale: footprint 212 × 180 mm, chiều cao 50 mm. Trên bàn A1 256 × 256 mm, bounds là X22..234, Y38..218; brim 5 mm vẫn nằm trong bàn. File F3D và STL không có hậu tố `-print` vẫn ở khung tọa độ lắp case.
+
+Bốn đế nam châm có thêm dốc lưng 45° tự đỡ, nối vào sàn/mái. Mỗi dốc dài/rộng 6,3 mm theo tiết diện YZ, extrude rộng 10,3 mm theo X. Giữ hốc Ø6,3 × sâu3,15 mm, sàn/viền2 mm và đường bo R6 liên tục; không sửa mặt áp case.
+
+Đã slice so sánh bằng PrusaSlicer 2.9.6, dùng máy/bàn/nozzle và thông số vật liệu/process lấy từ profile đang lưu của Bambu A1 nozzle0,2, PETG, layer0,06 mm. Engine Bambu CLI trên máy thoát -3 và không tạo output, nên đây là **profile so sánh trên Prusa**, không phải xác minh đầy đủ engine hoặc G-code Bambu. Cấu hình so sánh tại `work/printability/comparison.ini`, support30°/snug bật riêng trong bản local, không đổi profile gốc. Tất cả G-code so sánh chỉ để phân tích, **không gửi chúng vào máy in**.
+
+| Trường hợp | Support mm³ | Support quy đổi PETG g |
+|---|---:|---:|
+| Bản cũ đặt đứng | 37724,221 | 47,9098 |
+| Bản cũ đặt lưng xuống | 2916,123 | 3,7035 |
+| Bản có dốc45°, đặt lưng xuống | 2181,578 | 2,7706 |
+
+Giảm khoảng25,19% support khi so cùng tư thế và cùng cấu hình. Vẫn cần support ở mép bo ngoài/cung return gần bàn; không tuyên bố support-free. Mặt cắt G-code Z=22 mm cho thấy vùng dưới bốn đế chuyển từ support sang ramp vật liệu của mẫu. Đã kiểm preview lớp đầu và lớp22 mm; chưa in/lắp/đo lực hút thật. Để in thật, mở `-print.stl` bằng slicer của máy, xác nhận nozzle/vật liệu/profile và slice lại.
+
+Tạo lại STL đặt bàn và kiểm parser/mesh:
+
+```powershell
+Set-Location -LiteralPath 'H:\OpenSCAD\projects\pc-deflector'
+uv run python tests/prepare_side_print.py
+uv run python tests/test_support_parser.py
+```

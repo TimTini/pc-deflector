@@ -59,6 +59,12 @@ def gate(design,builder):
         checks['magnet_%d_radius'%i]=at(x+pr-.1,1,z)==outside and at(x+pr+.1,1,z)==inside
         checks['magnet_%d_floor'%i]=at(x,p['magnet_hole_depth']+p['magnet_rim']/2,z)==inside
         checks['magnet_%d_rim'%i]=at(x+pr+p['magnet_rim']/2,1,z)==inside
+        y=p['magnet_pad_depth']+2
+        surface=p['magnet_pad']-2 if i<2 else h-p['magnet_pad']+2
+        lower=surface-.2 if i<2 else surface+.2
+        upper=surface+.2 if i<2 else surface-.2
+        checks['magnet_%d_45deg_ramp'%i]=at(x,y,lower)==inside and at(x,y,upper)==outside
+
     cylinders=[];radii=[]
     for face in body.faces:
         if face.geometry.surfaceType==adsk.core.SurfaceTypes.CylinderSurfaceType:

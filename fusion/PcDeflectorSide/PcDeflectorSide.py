@@ -109,6 +109,25 @@ def sketch_audit(design):
     return dict(total=len(sketches),unconstrained=missing)
 
 
+def magnet_ramp(c,x,upper,index):
+    s=c.sketches.add(c.yZConstructionPlane);s.name='Self-support magnet ramp %d'%index
+    pad,wall,depth=mm(c,'magnet_pad'),mm(c,'wall_t'),mm(c,'magnet_pad_depth')
+    first='-height + magnet_pad' if upper else '-magnet_pad'
+    second='-height + wall_t' if upper else '-wall_t'
+    points=[pt(mm(c,first),depth),pt(mm(c,second),depth),pt(mm(c,second),depth+pad-wall)]
+    lines=s.sketchCurves.sketchLines
+    a=lines.addByTwoPoints(points[0],points[1])
+    b=lines.addByTwoPoints(a.endSketchPoint,points[2])
+    lines.addByTwoPoints(b.endSketchPoint,a.startSketchPoint)
+    s.geometricConstraints.addHorizontal(a)
+    s.geometricConstraints.addVertical(b)
+    locate(s,a.startSketchPoint,first,'magnet_pad_depth',c)
+    dimension(s,a.startSketchPoint,a.endSketchPoint,H,'magnet_pad - wall_t')
+    dimension(s,b.startSketchPoint,b.endSketchPoint,V,'magnet_pad - wall_t')
+    extrude(c,only_profile(s),x+' - magnet_pad / 2','magnet_pad',
+            adsk.fusion.FeatureOperations.JoinFeatureOperation,'45 degree magnet ramp %d'%index)
+
+
 def add_magnets(c):
     join=adsk.fusion.FeatureOperations.JoinFeatureOperation
     cut=adsk.fusion.FeatureOperations.CutFeatureOperation
@@ -118,6 +137,7 @@ def add_magnets(c):
         pad=rectangle(c,'Magnet pad %d'%i,'magnet_pad','magnet_pad',
                       x+' - magnet_pad / 2','-('+z+') - magnet_pad / 2',True)
         extrude(c,pad,'0 mm','magnet_pad_depth',join,'Case magnet pad %d'%i)
+        magnet_ramp(c,x,i>=2,i)
         s=c.sketches.add(c.xZConstructionPlane);s.name='Magnet pocket %d'%i
         circle=s.sketchCurves.sketchCircles.addByCenterRadius(pt(mm(c,x),-mm(c,z)),mm(c,'magnet_hole_d')/20)
         locate(s,circle.centerSketchPoint,x,'-('+z+')',c,True)
@@ -138,7 +158,7 @@ def validate(p):
         raise ValueError('Corner radius leaves no straight shell segment')
     pad=p['magnet_d']+2*p['magnet_clearance']+2*p['magnet_rim']
     pad_depth=p['magnet_h']+p['magnet_clearance']+p['magnet_rim']
-    if pad>=20 or pad_depth>=p['depth']-p['corner_r']:
+    if pad>=20 or pad_depth+pad-p['wall_t']>=p['depth']-p['corner_r']:
         raise ValueError('Magnet pad overlaps a corner or exceeds the mounting margin')
 
 
