@@ -27,7 +27,7 @@ Các file hiện tại nằm trong `out/side-magnetic/`:
 
 - `pc-side-magnetic.f3d` là thiết kế native với sketch và tham số.
 - `pc-side-magnetic.stl` là mesh tư thế sử dụng.
-- `native.json` ghi hash source, 29 kiểm tra hình học, audit sketch, đổi tham số và đọc lại F3D.
+- `native.json` ghi hash source, 30 kiểm tra hình học, audit sketch, đổi tham số và đọc lại F3D.
 - `mesh.json` ghi kiểm cạnh, hướng mặt, số thành phần, bounds và thể tích.
 - `preview.png` là ảnh nhìn từ mặt gắn case; `top-directions.png` là mặt cắt ngang với mũi tên xanh vào, đỏ ra.
 
@@ -52,3 +52,5 @@ uv run --project 'H:/OpenSCAD/cadcheck' cadcheck verify tests/side-magnetic-roun
 Cadcheck manifest này đo round-trip của mesh export qua OpenSCAD và thu hash, không phải đối chiếu một STL tham chiếu độc lập của người dùng. Kích thước và chức năng được kiểm trực tiếp bằng native probes; hình yêu cầu không phải một reference mesh.
 
 Chưa kiểm slicer, in/lắp, lực giữ nam châm, luồng gió/nhiệt hoặc self-intersection bằng bộ kiểm độc lập. Không giảm thành hoặc viền hốc dưới 2 mm.
+
+Bo đáy/mái hiện chạy liên tục từ thân qua cung 90° tới hết đoạn miệng thoát. Thứ tự dựng là hợp nhất toàn bộ khối ngoài, bo R10 trên chuỗi cạnh ngoài rồi shell 4 mm một lần để tạo bo trong R6 liên tục. Gate `continuous_inner_round_to_outlet` lấy mẫu hai phía đường bo ở cả đáy/mái, qua đoạn thẳng, năm vị trí trên cung và đoạn nối miệng. Bản này có 12 sketch, tất cả phải fully constrained.

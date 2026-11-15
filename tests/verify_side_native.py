@@ -31,6 +31,20 @@ def gate(design,builder):
         path += [(radius*math.cos(math.pi/2+i*math.pi/200),-r+radius*math.sin(math.pi/2+i*math.pi/200),z) for i in range(101)]
         path += [(-radius,-r-p['outlet_len']*i/20,z) for i in range(21)]
         checks['airway_z%.1f'%z]=all(at(*point)==outside for point in path)
+    inner_round=p['corner_r']-t
+    zlow=t+2
+    dz=p['corner_r']-zlow
+    radial=p['bend_r']+depth-p['corner_r']+math.sqrt(inner_round**2-dz**2)
+    continuous=[]
+    for z in (zlow,h-zlow):
+        for angle in (math.pi*.52,math.pi*.65,math.pi*.75,math.pi*.85,math.pi*.98):
+            continuous.append(at((radial-.5)*math.cos(angle),-r+(radial-.5)*math.sin(angle),z)==outside)
+            continuous.append(at((radial+.5)*math.cos(angle),-r+(radial+.5)*math.sin(angle),z)==inside)
+        continuous.append(at(-radial+.5,-r-p['outlet_len']/2,z)==outside)
+        continuous.append(at(-radial-.5,-r-p['outlet_len']/2,z)==inside)
+        continuous.append(at(50,radial-r-.5,z)==outside)
+        continuous.append(at(50,radial-r+.5,z)==inside)
+    checks['continuous_inner_round_to_outlet']=all(continuous)
     checks['main_side_inlet_open']=at(60,.1,h/2)==outside
     checks['upper_side_inlet_open']=at(p['top_width']-25,.1,h-p['top_band']/2)==outside
     checks['inner_curve_removed']=all(at((r+1)*math.cos(a),-r+(r+1)*math.sin(a),h/2)==outside for a in (math.pi*.55,math.pi*.75,math.pi*.95))

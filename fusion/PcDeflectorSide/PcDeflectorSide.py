@@ -159,42 +159,46 @@ def build(app,overrides=None):
     join=adsk.fusion.FeatureOperations.JoinFeatureOperation;cut=adsk.fusion.FeatureOperations.CutFeatureOperation
     for w,z,h,op in [('face_width','0 mm','height - top_band',new),('top_width','height - top_band','top_band',join)]:
         extrude(c,rectangle(c,'Stepped outer block',w,'depth'),z,h,op,'Stepped outer block')
-    body=c.bRepBodies.item(0)
-    edges=adsk.core.ObjectCollection.create()
-    depth=mm(c,'depth')/10
-    # The return arc supplies the left corner; rounding it would open the rear seam.
-    for edge in body.edges:
-        box=edge.boundingBox
-        if (abs(box.minPoint.y-depth)<1e-6 and abs(box.maxPoint.y-depth)<1e-6
-                and not (abs(box.minPoint.x)<1e-6 and abs(box.maxPoint.x)<1e-6)):
-            edges.add(edge)
-    if edges.count!=5:raise RuntimeError('Expected five rear perimeter edges, got '+str(edges.count))
-    fillet_input=c.features.filletFeatures.createInput()
-    fillet_input.edgeSetInputs.addConstantRadiusEdgeSet(edges,value('corner_r'),False)
-    fillet=c.features.filletFeatures.add(fillet_input);fillet.name='Rear silhouette R10'
-    if fillet.healthState!=adsk.fusion.FeatureHealthStates.HealthyFeatureHealthState:
-        raise RuntimeError('Rear fillet: '+fillet.errorOrWarningMessage)
-    openings=adsk.core.ObjectCollection.create()
-    for face in body.faces:
-        if face.geometry.surfaceType!=adsk.core.SurfaceTypes.PlaneSurfaceType:continue
-        box=face.boundingBox
-        if abs(box.minPoint.y)<1e-6 and abs(box.maxPoint.y)<1e-6:
-            openings.add(face)
-        elif abs(box.minPoint.x)<1e-6 and abs(box.maxPoint.x)<1e-6:
-            openings.add(face)
-    if openings.count!=2:raise RuntimeError('Expected front and left shell openings')
-    shell_input=c.features.shellFeatures.createInput(openings,False)
-    shell_input.insideThickness=value('wall_t')
-    shell=c.features.shellFeatures.add(shell_input);shell.name='Case side and left open shell'
-    if shell.healthState!=adsk.fusion.FeatureHealthStates.HealthyFeatureHealthState:
-        raise RuntimeError('Shell: '+shell.errorOrWarningMessage)
     extrude(c,elbow(c,'bend_r','bend_r + depth','Return outer'), '0 mm','height',join,'Return outer')
-    extrude(c,elbow(c,'bend_r','bend_r + depth - wall_t','Return cavity'), 'wall_t','height - 2 * wall_t',cut,'Inner side open')
     extrude(c,rectangle(c,'Outlet extension','depth','outlet_len','-bend_r - depth','-bend_r - outlet_len'),
             '0 mm','height',join,'Outlet extension')
-    extrude(c,rectangle(c,'Extended airway','depth - wall_t + 1 mm','outlet_len + 2 mm',
-            '-bend_r - depth + wall_t','-bend_r - outlet_len - 1 mm'),
-            'wall_t','height - 2 * wall_t',cut,'Extended airway')
+    body=c.bRepBodies.item(0)
+    edges=adsk.core.ObjectCollection.create()
+    depth=mm(c,'depth')/10;radius=mm(c,'bend_r')/10;height=mm(c,'height')/10
+    for edge in body.edges:
+        box=edge.boundingBox
+        back=(abs(box.minPoint.y-depth)<1e-6 and abs(box.maxPoint.y-depth)<1e-6
+              and not (abs(box.minPoint.x)<1e-6 and abs(box.maxPoint.x)<1e-6))
+        cap=(abs(box.minPoint.z)<1e-6 and abs(box.maxPoint.z)<1e-6 or
+             abs(box.minPoint.z-height)<1e-6 and abs(box.maxPoint.z-height)<1e-6)
+        outer_arc=(edge.geometry.curveType==adsk.core.Curve3DTypes.Arc3DCurveType and
+                   abs(edge.geometry.radius-(radius+depth))<1e-6)
+        outer_extension=(abs(box.minPoint.x+radius+depth)<1e-6 and abs(box.maxPoint.x+radius+depth)<1e-6)
+        if back or cap and (outer_arc or outer_extension):edges.add(edge)
+    if edges.count!=9:raise RuntimeError('Expected nine continuous outer edges, got '+str(edges.count))
+    fillet_input=c.features.filletFeatures.createInput()
+    fillet_input.edgeSetInputs.addConstantRadiusEdgeSet(edges,value('corner_r'),False)
+    fillet=c.features.filletFeatures.add(fillet_input);fillet.name='Continuous outer round R10'
+    if fillet.healthState!=adsk.fusion.FeatureHealthStates.HealthyFeatureHealthState:
+        raise RuntimeError('Outer fillet: '+fillet.errorOrWarningMessage)
+    openings=adsk.core.ObjectCollection.create()
+    mouth=-radius-mm(c,'outlet_len')/10
+    for face in body.faces:
+        geom=face.geometry;box=face.boundingBox
+        if geom.surfaceType==adsk.core.SurfaceTypes.CylinderSurfaceType:
+            if (abs(geom.radius-radius)<1e-6 and abs(abs(geom.axis.z)-1)<1e-6
+                    and abs(geom.origin.x)<1e-6 and abs(geom.origin.y+radius)<1e-6):openings.add(face)
+        elif geom.surfaceType==adsk.core.SurfaceTypes.PlaneSurfaceType:
+            front=abs(box.minPoint.y)<1e-6 and abs(box.maxPoint.y)<1e-6
+            end=abs(box.minPoint.y-mouth)<1e-6 and abs(box.maxPoint.y-mouth)<1e-6
+            inner=abs(box.minPoint.x+radius)<1e-6 and abs(box.maxPoint.x+radius)<1e-6
+            if front or end or inner:openings.add(face)
+    if openings.count!=4:raise RuntimeError('Expected four open faces, got '+str(openings.count))
+    shell_input=c.features.shellFeatures.createInput(openings,False)
+    shell_input.insideThickness=value('wall_t')
+    shell=c.features.shellFeatures.add(shell_input);shell.name='Continuous R6 cavity'
+    if shell.healthState!=adsk.fusion.FeatureHealthStates.HealthyFeatureHealthState:
+        raise RuntimeError('Shell: '+shell.errorOrWarningMessage)
     centers=add_magnets(c)
     audit=sketch_audit(d)
     body=c.bRepBodies.item(0);box=body.boundingBox
