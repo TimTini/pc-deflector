@@ -2,37 +2,58 @@
 import json,math,re,struct,zlib,sys
 from pathlib import Path
 
-def analyze(path,target=None):
- x=y=z=e=0.;relative=False;kind='';totals={};layers={};segments={}
+def moves(path):
+ x=y=z=e=0.;relative=False;kind=''
  with path.open(encoding='utf-8',errors='replace') as handle:
   for line in handle:
    if line.startswith(';TYPE:'):kind=line[6:].strip();continue
+   if line.startswith('; FEATURE:'):kind=line[10:].strip();continue
    if line.startswith('M83'):relative=True;continue
    if line.startswith('M82'):relative=False;continue
    if line.startswith('G92'):
     match=re.search(r'\bE([-+0-9.]+)',line)
     if match:e=float(match[1])
     continue
-   if not line.startswith(('G0 ','G1 ')):continue
-   fields={m[1]:float(m[2]) for m in re.finditer(r'\b([XYZE])([-+0-9.]+)',line.split(';')[0])}
+   cmd=line.split(' ',1)[0]
+   if cmd not in ('G0','G1','G2','G3'):continue
+   fields={m[1]:float(m[2]) for m in re.finditer(r'\b([XYZEIJ])([-+0-9.]+)',line.split(';')[0])}
    nx,ny,nz=fields.get('X',x),fields.get('Y',y),fields.get('Z',z)
    de=fields.get('E',0) if relative else fields.get('E',e)-e
    if 'E' in fields:e=e+fields['E'] if relative else fields['E']
-   if de>0 and math.hypot(nx-x,ny-y)>1e-7:
-    totals[kind]=totals.get(kind,0)+de
-    layer=round(nz,3)
-    if 'support' in kind.lower():
-     layers[layer]=layers.get(layer,0)+de
-    segments.setdefault(layer,[]).append((x,y,nx,ny,'support' in kind.lower()))
+   if de>0 and (cmd in ('G2','G3') or math.hypot(nx-x,ny-y)>1e-7):
+    if cmd in ('G2','G3'):
+     if not ('I' in fields or 'J' in fields):raise ValueError('Arc preview requires relative I/J centers')
+     if abs(nz-z)>1e-6:raise ValueError('Helical arc preview is not supported')
+    yield kind,round(nz,3),de,(x,y,nx,ny),cmd,fields
    x,y,z=nx,ny,nz
+
+
+def analyze(path,target=None):
+ totals={};layers={};levels=set()
+ for kind,z,de,coords,cmd,fields in moves(path):
+  totals[kind]=totals.get(kind,0)+de;levels.add(z)
+  if 'support' in kind.lower():layers[z]=layers.get(z,0)+de
  area=math.pi*(1.75/2)**2
  support=sum(v for k,v in totals.items() if 'support' in k.lower())*area
- worst=max(layers,key=layers.get) if layers else min(segments)
- result={'file':path.name,'support_volume_mm3':round(support,3),'support_mass_g':round(support*.001*1.27,4),'support_by_type_mm3':{k:round(v*area,3) for k,v in totals.items() if 'support' in k.lower()},'deposition_z_levels':len(segments),'worst_support_layer_z':worst,'all_extrusion_volume_mm3':round(sum(totals.values())*area,3),'analysis_only_not_print_ready':True}
- if target is not None:
-  worst=min(segments,key=lambda z:abs(z-target))
-  result['preview_layer_z']=worst
- return result,segments[worst]
+ worst=max(layers,key=layers.get) if layers else min(levels)
+ chosen=min(levels,key=lambda z:abs(z-target)) if target is not None else worst
+ segments=[]
+ for kind,z,de,coords,cmd,fields in moves(path):
+  if z!=chosen:continue
+  x,y,nx,ny=coords;is_support='support' in kind.lower()
+  if cmd in ('G2','G3'):
+   cx,cy=x+fields.get('I',0),y+fields.get('J',0)
+   start=math.atan2(y-cy,x-cx);finish=math.atan2(ny-cy,nx-cx)
+   delta=(finish-start)%(2*math.pi) if cmd=='G3' else -((start-finish)%(2*math.pi))
+   if abs(delta)<1e-8:delta=2*math.pi if cmd=='G3' else -2*math.pi
+   radius=math.hypot(x-cx,y-cy);steps=max(1,math.ceil(abs(delta)/math.radians(5)))
+   for i in range(1,steps+1):
+    angle=start+delta*i/steps;xx,yy=cx+radius*math.cos(angle),cy+radius*math.sin(angle)
+    segments.append((x,y,xx,yy,is_support));x,y=xx,yy
+  else:segments.append((x,y,nx,ny,is_support))
+ result={'file':path.name,'support_volume_mm3':round(support,3),'support_mass_g':round(support*.001*1.27,4),'support_by_type_mm3':{k:round(v*area,3) for k,v in totals.items() if 'support' in k.lower()},'deposition_z_levels':len(levels),'worst_support_layer_z':worst,'deposited_path_volume_mm3':round(sum(totals.values())*area,3),'analysis_only_not_print_ready':True,'preview_layer_z':chosen}
+ return result,segments
+
 
 def preview(path,segments):
  width=height=900;pixels=bytearray([250])*(width*height*3)

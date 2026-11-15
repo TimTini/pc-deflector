@@ -51,7 +51,7 @@ uv run --project 'H:/OpenSCAD/cadcheck' cadcheck verify tests/side-magnetic-roun
 
 Cadcheck manifest này đo round-trip của mesh export qua OpenSCAD và thu hash, không phải đối chiếu một STL tham chiếu độc lập của người dùng. Kích thước và chức năng được kiểm trực tiếp bằng native probes; hình yêu cầu không phải một reference mesh.
 
-Chưa kiểm slicer, in/lắp, lực giữ nam châm, luồng gió/nhiệt hoặc self-intersection bằng bộ kiểm độc lập. Không giảm thành hoặc viền hốc dưới 2 mm.
+Đã kiểm slicer như phần dưới; chưa in/lắp, đo lực giữ nam châm, luồng gió/nhiệt hoặc kiểm self-intersection bằng bộ kiểm độc lập. Không giảm thành hoặc viền hốc dưới 2 mm.
 
 Bo đáy/mái hiện chạy liên tục từ thân qua cung 90° tới hết đoạn miệng thoát. Thứ tự dựng là hợp nhất toàn bộ khối ngoài, bo R10 trên chuỗi cạnh ngoài rồi shell 4 mm một lần để tạo bo trong R6 liên tục. Gate `continuous_inner_round_to_outlet` lấy mẫu hai phía đường bo ở cả đáy/mái, qua đoạn thẳng, năm vị trí trên cung và đoạn nối miệng. Bản này có 16 sketch, tất cả phải fully constrained.
 
@@ -62,7 +62,7 @@ Bo đáy/mái hiện chạy liên tục từ thân qua cung 90° tới hết đo
 
 Bốn đế nam châm có thêm dốc lưng 45° tự đỡ, nối vào sàn/mái. Mỗi dốc dài/rộng 6,3 mm theo tiết diện YZ, extrude rộng 10,3 mm theo X. Giữ hốc Ø6,3 × sâu3,15 mm, sàn/viền2 mm và đường bo R6 liên tục; không sửa mặt áp case.
 
-Đã slice so sánh bằng PrusaSlicer 2.9.6, dùng máy/bàn/nozzle và thông số vật liệu/process lấy từ profile đang lưu của Bambu A1 nozzle0,2, PETG, layer0,06 mm. Engine Bambu CLI trên máy thoát -3 và không tạo output, nên đây là **profile so sánh trên Prusa**, không phải xác minh đầy đủ engine hoặc G-code Bambu. Cấu hình so sánh tại `work/printability/comparison.ini`, support30°/snug bật riêng trong bản local, không đổi profile gốc. Tất cả G-code so sánh chỉ để phân tích, **không gửi chúng vào máy in**.
+Đã slice so sánh bằng PrusaSlicer 2.9.6, dùng máy/bàn/nozzle và thông số vật liệu/process lấy từ profile đang lưu của Bambu A1 nozzle0,2, PETG, layer0,06 mm. Đây là **profile so sánh trên Prusa**. Sau đó cũng đã chạy thành công engine Bambu với đầy đủ machine/process/filament và bàn Textured PEI; kết quả được ghi riêng bên dưới. Cấu hình so sánh tại `work/printability/comparison.ini`, support30°/snug bật riêng trong bản local, không đổi profile gốc. Tất cả G-code so sánh chỉ để phân tích, **không gửi chúng vào máy in**.
 
 | Trường hợp | Support mm³ | Support quy đổi PETG g |
 |---|---:|---:|
@@ -79,3 +79,19 @@ Set-Location -LiteralPath 'H:\OpenSCAD\projects\pc-deflector'
 uv run python tests/prepare_side_print.py
 uv run python tests/test_support_parser.py
 ```
+
+
+### Xác nhận thêm bằng Bambu Studio
+
+Bambu Studio 02.09.01.70 đã slice cả trước và sau, hai lần `return_code=0` / `Success`. Đối chiếu settings trong hai 3MF xác nhận cùng Bambu A1 nozzle0,2, PETG, layer0,06, lớp đầu0,1, Textured PEI Plate, support bật, tree(auto), ngưỡng30°. Chỉ bật support trên bản profile local để đo, không thay profile gốc.
+
+| Bambu cùng tư thế lưng xuống bàn | Support mm³ | PETG g |
+|---|---:|---:|
+| Trước sửa | 3109,571 | 3,9492 |
+| Sau thêm dốc45° | 2708,374 | 3,4396 |
+
+Support giảm khoảng12,902% trên engine Bambu. Khác kết quả Prusa25,189% vì thuật toán sinh support khác; không trộn hai phép đo. Parser đã kiểm cả G1, G2/G3, full-circle arc, E absolute/relative, G92 và retract; thể tích đùn theo đường chạy đối chiếu được với lượng filament trong metadata Bambu. Khối lượng support tính từ G-code cũng khớp trực tiếp `total_used_g - main_used_g` trong kết quả native Bambu (sai khác dưới 0,0002 g). Preview G-code tại Z=22 được kiểm trước/sau.
+
+Bằng chứng bổ sung tại `out/side-magnetic/printability/bambu-report.json`, `bambu-before-layer22.png`, `bambu-after-layer22.png`. File `pc-side-magnetic-sliced-preview.3mf` mở bằng Bambu Studio để xem Preview; vẫn phải xác nhận máy, vật liệu, bàn thực tế và slice lại trước khi in. Chưa in thử hoặc gửi lệnh vào máy.
+
+Parser đo `deposited_path_volume_mm3` từ chuyển động có đùn G1/G2/G3, loại E-only prime/unretract khỏi thể tích đường chạy; không gọi đây là tổng mọi E trong file. Preview cung hỗ trợ I/J tương đối trong mặt phẳng XY; radius-only/helical arc được báo lỗi rõ.
